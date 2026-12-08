@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { openSection, parseShellView, popSection } from "./shell-view.js";
+import { openSection, parseShellView, popSection } from "./shell-view";
 
 describe("shell navigation", () => {
   it("moves inside the current page and parses a real payload", () => {

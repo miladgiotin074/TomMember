@@ -8,7 +8,14 @@ On Ubuntu or Debian, point a domain at the server, then run:
 curl -fsSL https://raw.githubusercontent.com/miladgiotin074/TomMember/main/infrastructure/scripts/install-server.sh | sudo env BOT_TOKEN='123456:botfather-token' PUBLIC_HOST='app.example.com' bash
 ```
 
-The script installs Docker, writes a private `.env`, starts PostgreSQL, Redis, the four processes, Nginx, and Caddy with a real certificate, then applies migrations. Docker is enabled on boot. The same command can be run again from a checkout of this repository.
+The script installs Docker, writes a private `.env`, starts PostgreSQL, Redis, the four processes, Nginx, and Caddy with a real certificate, then applies migrations. Docker is enabled on boot. A second run keeps the existing production `.env`. If the prompt returns right after the migration message, continue from the copy already on the server:
+
+```bash
+cd /opt/tommember
+export BOT_TOKEN="$(grep '^BOT_TOKEN=' .env | cut -d= -f2-)"
+export PUBLIC_HOST="$(grep '^PUBLIC_HOST=' .env | cut -d= -f2-)"
+bash infrastructure/scripts/install-server.sh
+```
 
 استقرار هدف اوبونتو با Docker است. `compose.prod.yml` چهار فرآیند، PostgreSQL، Redis و Nginx را تعریف می‌کند. فایل `compose.server.yml` گواهی TLS را با Caddy جلوی Nginx می‌گذارد.
 

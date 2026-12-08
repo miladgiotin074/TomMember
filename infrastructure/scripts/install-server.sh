@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [[ "${TOMMEMBER_INSTALL_FROM_PIPE:-}" != "1" && ! -f "${BASH_SOURCE[0]:-}" ]]; then
+  copy="$(mktemp)"
+  cat > "$copy"
+  chmod 700 "$copy"
+  export TOMMEMBER_INSTALL_FROM_PIPE=1
+  exec bash "$copy"
+fi
+
 REPO_URL="https://github.com/miladgiotin074/TomMember.git"
 FALLBACK_ROOT="/opt/tommember"
 
@@ -52,7 +60,12 @@ if ! docker compose version >/dev/null 2>&1; then
   die "The Docker Compose plugin is not available."
 fi
 
-if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
+if [[ "${TOMMEMBER_INSTALL_FROM_PIPE:-}" == "1" ]]; then
+  ROOT="$FALLBACK_ROOT"
+  if [[ ! -f "$ROOT/compose.prod.yml" ]]; then
+    git clone "$REPO_URL" "$ROOT"
+  fi
+elif [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
   ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 else
   ROOT="$FALLBACK_ROOT"
@@ -107,14 +120,14 @@ EOF
 fi
 
 compose() {
-  docker compose -f compose.prod.yml -f compose.server.yml --env-file .env "$@"
+  docker compose -f compose.prod.yml -f compose.server.yml --env-file .env "$@" </dev/null
 }
 
 log "Starting the database."
 compose up -d postgres redis
 
 log "Applying database migrations."
-compose run --rm --no-deps backend pnpm --filter @tommember/database migrate:deploy
+compose run --rm --no-deps -T backend pnpm --filter @tommember/database migrate:deploy
 
 log "Starting the application."
 compose up -d --build

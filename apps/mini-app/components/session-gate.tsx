@@ -9,8 +9,8 @@ import {
   messageForAuthCode,
   prepareTelegram,
   type IdentityView,
-} from "../lib/auth-api.js";
-import { AppShell } from "./app-shell.js";
+} from "../lib/auth-api";
+import { AppShell } from "./app-shell";
 
 type GateState =
   | { readonly kind: "loading" }

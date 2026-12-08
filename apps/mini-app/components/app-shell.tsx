@@ -2,7 +2,7 @@
 
 import { theme } from "@tommember/ui";
 import { useEffect, useState } from "react";
-import { authorizedGet, messageForAuthCode, watchUnread, type IdentityView } from "../lib/auth-api.js";
+import { authorizedGet, messageForAuthCode, watchUnread, type IdentityView } from "../lib/auth-api";
 import {
   destinationsFor,
   openSection,
@@ -12,8 +12,8 @@ import {
   sectionPath,
   type ShellSection,
   type ShellView,
-} from "../lib/shell-view.js";
-import { SectionActions } from "./section-actions.js";
+} from "../lib/shell-view";
+import { SectionActions } from "./section-actions";
 
 type ScreenState =
   | { readonly kind: "loading" }

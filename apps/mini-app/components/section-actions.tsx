@@ -2,8 +2,8 @@
 
 import { theme } from "@tommember/ui";
 import { useEffect, useState } from "react";
-import { authorizedGet, authorizedPost, messageForAuthCode } from "../lib/auth-api.js";
-import type { ShellRow, ShellView } from "../lib/shell-view.js";
+import { authorizedGet, authorizedPost, messageForAuthCode } from "../lib/auth-api";
+import type { ShellRow, ShellView } from "../lib/shell-view";
 
 export function SectionActions({
   shell,

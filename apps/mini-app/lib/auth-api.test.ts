@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backendUrl, messageForAuthCode, parseSession } from "./auth-api.js";
+import { backendUrl, messageForAuthCode, parseSession } from "./auth-api";
 
 const refreshToken = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQR";
 
