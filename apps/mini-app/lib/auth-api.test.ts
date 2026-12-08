@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backendUrl, messageForAuthCode, parseSession } from "./auth-api";
+import { backendUrl, initDataFromHash, messageForAuthCode, parseSession } from "./auth-api";
 
 const refreshToken = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQR";
 
@@ -18,6 +18,15 @@ describe("mini-app auth client", () => {
     expect(messageForAuthCode("network")).toBe("ارتباط با سرور برقرار نشد.");
     expect(messageForAuthCode("init_data_expired")).toContain("منقضی");
     expect(messageForAuthCode("outside")).toContain("تلگرام");
+    expect(messageForAuthCode("init_data_invalid")).toContain("توکن");
+  });
+
+  it("reads Telegram init data from the mini app hash", () => {
+    const raw = "query_id=AAE&user=%7B%22id%22%3A1%7D&auth_date=1&hash=abc";
+    const hash = `#tgWebAppData=${encodeURIComponent(raw)}&tgWebAppVersion=8.0&tgWebAppPlatform=android`;
+    expect(initDataFromHash(hash)).toBe(raw);
+    expect(initDataFromHash("")).toBeNull();
+    expect(initDataFromHash("#tgWebAppVersion=8.0")).toBeNull();
   });
 
   it("accepts a session payload and rejects a short refresh token", () => {

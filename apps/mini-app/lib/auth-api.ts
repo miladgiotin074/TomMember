@@ -28,15 +28,27 @@ export function backendUrl(): string {
   return value.endsWith("/") ? value.slice(0, -1) : value;
 }
 
+export function initDataFromHash(hash: string): string | null {
+  const trimmed = hash.startsWith("#") ? hash.slice(1) : hash;
+  if (trimmed.length === 0) {
+    return null;
+  }
+  const data = new URLSearchParams(trimmed).get("tgWebAppData");
+  if (data === null || data.length === 0) {
+    return null;
+  }
+  return data;
+}
+
 export function readInitData(): string | null {
   if (typeof window === "undefined") {
     return null;
   }
   const data = window.Telegram?.WebApp?.initData;
-  if (data === undefined || data.length === 0) {
-    return null;
+  if (data !== undefined && data.length > 0) {
+    return data;
   }
-  return data;
+  return initDataFromHash(window.location.hash);
 }
 
 export function prepareTelegram(): void {
@@ -58,6 +70,9 @@ export function messageForAuthCode(code: string): string {
   }
   if (code === "init_data_expired") {
     return "نشست تلگرام منقضی شده است. مینی‌اپ را ببندید و دوباره باز کنید.";
+  }
+  if (code === "init_data_invalid") {
+    return "ورود تلگرام تأیید نشد. توکن داخل سرور باید همان توکن این ربات باشد.";
   }
   if (code === "user_blocked") {
     return "این حساب مسدود است.";
