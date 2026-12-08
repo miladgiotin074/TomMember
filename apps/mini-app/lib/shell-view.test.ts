@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { openSection, parseShellView, popSection } from "./shell-view";
+import {
+  destinationsFor,
+  findLine,
+  metricSection,
+  moreDestinations,
+  openSection,
+  parseShellView,
+  popSection,
+  primaryTabs,
+} from "./shell-view";
 
 describe("shell navigation", () => {
   it("moves inside the current page and parses a real payload", () => {
@@ -15,5 +24,14 @@ describe("shell navigation", () => {
     });
     expect(view.rows).toEqual([]);
     expect(view.lines[0]?.value).toBe("۰");
+  });
+
+  it("keeps four visible tabs and puts the rest behind more", () => {
+    expect(primaryTabs("customer")).toEqual(["home", "orders", "wallet"]);
+    expect(moreDestinations("customer")).toEqual(["payments", "tickets", "account"]);
+    expect(destinationsFor("staff")).toHaveLength(9);
+    expect(metricSection("تیکت باز")).toBe("tickets");
+    expect(metricSection("نام")).toBeNull();
+    expect(findLine([{ label: "موجودی", value: "۰ تومان" }], "موجودی")).toBe("۰ تومان");
   });
 });

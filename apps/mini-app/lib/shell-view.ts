@@ -28,11 +28,56 @@ export interface ShellView {
   readonly rows: readonly ShellRow[];
 }
 
-export function destinationsFor(shell: "customer" | "staff"): readonly ShellSection[] {
+export function primaryTabs(shell: "customer" | "staff"): readonly ShellSection[] {
   if (shell === "staff") {
-    return ["home", "dashboard", "customers", "orders", "sessions", "payments", "tickets", "audit", "account"];
+    return ["home", "orders", "dashboard"];
   }
-  return ["home", "orders", "wallet", "payments", "tickets", "account"];
+  return ["home", "orders", "wallet"];
+}
+
+export function moreDestinations(shell: "customer" | "staff"): readonly ShellSection[] {
+  if (shell === "staff") {
+    return ["customers", "sessions", "payments", "tickets", "audit", "account"];
+  }
+  return ["payments", "tickets", "account"];
+}
+
+export function destinationsFor(shell: "customer" | "staff"): readonly ShellSection[] {
+  return [...primaryTabs(shell), ...moreDestinations(shell)];
+}
+
+export function tabLabel(section: ShellSection): string {
+  if (section === "home") return "خانه";
+  if (section === "orders") return "سفارش";
+  if (section === "wallet") return "کیف";
+  if (section === "dashboard") return "داشبورد";
+  return sectionLabel(section);
+}
+
+export function findLine(lines: readonly ShellLine[], label: string): string | null {
+  for (const line of lines) {
+    if (line.label === label) {
+      return line.value;
+    }
+  }
+  return null;
+}
+
+export function metricSection(label: string): ShellSection | null {
+  if (label === "سفارش‌ها" || label === "سفارش فعال") return "orders";
+  if (label === "تیکت‌های باز" || label === "تیکت باز") return "tickets";
+  if (label === "مشتری‌ها") return "customers";
+  if (label === "نشست‌ها") return "sessions";
+  if (label === "رسید در انتظار") return "payments";
+  return null;
+}
+
+export function isProfileLine(label: string): boolean {
+  return label === "نام" || label === "مجموعه" || label === "پوسته" || label === "نام کاربری";
+}
+
+export function isMoneyLine(label: string): boolean {
+  return label === "موجودی" || label === "رزرو" || label === "کیف پول";
 }
 
 export function sectionPath(section: ShellSection): string {

@@ -80,11 +80,20 @@ export function SessionGate() {
         color: theme.text,
       }}
     >
-      <p style={{ margin: 0, color: theme.accent, fontSize: 13, letterSpacing: "0.08em" }}>TOMMEMBER</p>
-      {state.kind === "loading" ? <h1 style={heading}>در حال ورود</h1> : null}
-      {state.kind === "signedOut" || state.kind === "failed" ? (
-        <Notice message={state.message} onRetry={retry} />
-      ) : null}
+      <section
+        style={{
+          background: theme.surface,
+          border: `1px solid ${theme.line}`,
+          borderRadius: 20,
+          padding: "24px 20px",
+        }}
+      >
+        <p style={{ margin: 0, color: theme.accent, fontSize: 13, letterSpacing: "0.08em" }}>TOMMEMBER</p>
+        {state.kind === "loading" ? <h1 style={heading}>در حال ورود</h1> : null}
+        {state.kind === "signedOut" || state.kind === "failed" ? (
+          <Notice message={state.message} onRetry={retry} />
+        ) : null}
+      </section>
     </main>
   );
 }
@@ -112,6 +121,7 @@ const heading: {
 };
 
 const buttonStyle: {
+  readonly width: "100%";
   readonly marginTop: number;
   readonly background: string;
   readonly color: string;
@@ -120,11 +130,12 @@ const buttonStyle: {
   readonly padding: string;
   readonly font: string;
 } = {
+  width: "100%",
   marginTop: 24,
-  background: "transparent",
-  color: theme.text,
-  border: `1px solid ${theme.line}`,
-  borderRadius: 12,
+  background: theme.accent,
+  color: theme.background,
+  border: "0",
+  borderRadius: 14,
   padding: "12px 16px",
   font: "inherit",
 };

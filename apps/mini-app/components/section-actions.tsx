@@ -33,8 +33,21 @@ export function SectionActions({
     }
   }
 
+  const title = actionTitle(shell, view.section);
+  const waitingReceipts =
+    shell === "staff" &&
+    view.section === "payments" &&
+    view.rows.some((row) => row.detail.startsWith("در انتظار"));
+  if (shell === "staff" && view.section === "tickets" && view.rows.length === 0) {
+    return null;
+  }
+  if (title === null && !waitingReceipts) {
+    return null;
+  }
+  const heading = title ?? "رسیدهای در انتظار";
   return (
-    <div style={{ marginTop: 20 }}>
+    <section style={panel}>
+      <h2 style={panelTitle}>{heading}</h2>
       {shell === "customer" && view.section === "orders" ? <OrderForm disabled={pending} onSubmit={run} /> : null}
       {shell === "customer" && view.section === "payments" ? <PaymentForm disabled={pending} onSubmit={run} /> : null}
       {shell === "customer" && view.section === "tickets" ? <TicketForm disabled={pending} onSubmit={run} /> : null}
@@ -60,8 +73,18 @@ export function SectionActions({
           ))
         : null}
       {message === null ? null : <p style={{ color: theme.muted, lineHeight: 1.7 }}>{message}</p>}
-    </div>
+    </section>
   );
+}
+
+function actionTitle(shell: "customer" | "staff", section: ShellView["section"]): string | null {
+  if (shell === "customer" && section === "orders") return "سفارش تازه";
+  if (shell === "customer" && section === "payments") return "شارژ با رسید";
+  if (shell === "customer" && section === "tickets") return "تیکت تازه";
+  if (shell === "staff" && section === "orders") return "خدمت و تسویه";
+  if (shell === "staff" && section === "sessions") return "نشست و پروکسی";
+  if (section === "tickets") return "پاسخ و پیگیری";
+  return null;
 }
 
 function OrderForm({
@@ -103,6 +126,7 @@ function OrderForm({
         );
       }}
     >
+      <p style={formHeading}>شماره‌ها را هر کدام در یک خط بنویسید.</p>
       <label style={{ display: "block", marginTop: 12 }}>
         <span style={{ color: theme.muted }}>سرویس</span>
         <select value={serviceId} onChange={(event) => setServiceId(event.currentTarget.value)} style={input}>
@@ -153,6 +177,7 @@ function PaymentForm({
         });
       }}
     >
+      <p style={formHeading}>مبلغ به تومان است و رسید فقط برای بررسی نگه داشته می‌شود.</p>
       <Field label="مبلغ تومان" value={amount} onChange={setAmount} />
       <Field label="یادداشت" value={note} onChange={setNote} />
       <label style={{ display: "block", marginTop: 12 }}>
@@ -193,6 +218,7 @@ function TicketForm({
         });
       }}
     >
+      <p style={formHeading}>موضوع کوتاه کافی است.</p>
       <Field label="موضوع" value={subject} onChange={setSubject} />
       <Area label="متن" value={body} onChange={setBody} />
       <button type="submit" disabled={disabled} style={button}>
@@ -221,6 +247,7 @@ function SessionForm({
           void onSubmit(() => authorizedPost("/api/v1/sessions", { label, session }), () => setSession(""));
         }}
       >
+        <p style={formHeading}>رشتهٔ نشست بعد از ذخیره پاک می‌شود و در فهرست نمی‌آید.</p>
         <Field label="برچسب نشست" value={label} onChange={setLabel} />
         <Area label="رشته نشست" value={session} onChange={setSession} />
         <button type="submit" disabled={disabled} style={button}>
@@ -234,6 +261,7 @@ function SessionForm({
           void onSubmit(() => authorizedPost("/api/v1/proxies", { host, port: parsed }));
         }}
       >
+        <p style={formHeading}>بدون پروکسی سالم، اتصال تلگرام ساخته نمی‌شود.</p>
         <Field label="میزبان پروکسی" value={host} onChange={setHost} />
         <Field label="پورت" value={port} onChange={setPort} />
         <button type="submit" disabled={disabled} style={button}>
@@ -271,6 +299,7 @@ function ServiceForm({
         );
       }}
     >
+      <p style={formHeading}>خدمت تازه</p>
       <Field label="کد سرویس" value={code} onChange={setCode} />
       <Field label="نام سرویس" value={name} onChange={setName} />
       <Field label="قیمت تومان" value={unitPrice} onChange={setUnitPrice} />
@@ -339,6 +368,7 @@ function SettleForm({
           );
         }}
       >
+        <p style={formHeading}>شناسه را از کارت سفارش بردارید. تعداد موفق، بقیه را آزاد می‌کند.</p>
         <Field label="شناسه سفارش" value={orderId} onChange={setOrderId} />
         <Field label="تعداد موفق" value={succeeded} onChange={setSucceeded} />
         <button type="submit" disabled={disabled} style={button}>
@@ -535,4 +565,40 @@ const area: {
   font: "inherit",
   minHeight: 96,
   resize: "vertical",
+};
+
+const panel: {
+  readonly marginTop: number;
+  readonly background: string;
+  readonly border: string;
+  readonly borderRadius: number;
+  readonly padding: string;
+} = {
+  marginTop: 16,
+  background: theme.surface,
+  border: `1px solid ${theme.line}`,
+  borderRadius: 16,
+  padding: "16px",
+};
+
+const panelTitle: {
+  readonly margin: 0;
+  readonly fontSize: number;
+  readonly fontWeight: number;
+} = {
+  margin: 0,
+  fontSize: 18,
+  fontWeight: 500,
+};
+
+const formHeading: {
+  readonly margin: string;
+  readonly color: string;
+  readonly lineHeight: number;
+  readonly fontSize: number;
+} = {
+  margin: "12px 0 0",
+  color: theme.muted,
+  lineHeight: 1.7,
+  fontSize: 13,
 };
