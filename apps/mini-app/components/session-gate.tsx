@@ -1,0 +1,129 @@
+"use client";
+
+import { theme } from "@tommember/ui";
+import { useEffect, useState } from "react";
+import {
+  clearSessionAttempt,
+  establishSession,
+  logoutSession,
+  messageForAuthCode,
+  prepareTelegram,
+  type IdentityView,
+} from "../lib/auth-api.js";
+import { AppShell } from "./app-shell.js";
+
+type GateState =
+  | { readonly kind: "loading" }
+  | { readonly kind: "signedOut"; readonly message: string }
+  | { readonly kind: "failed"; readonly message: string }
+  | { readonly kind: "ready"; readonly identity: IdentityView };
+
+export function SessionGate() {
+  const [state, setState] = useState<GateState>({ kind: "loading" });
+
+  useEffect(() => {
+    prepareTelegram();
+    let cancelled = false;
+    void establishSession()
+      .then((session) => {
+        if (!cancelled) {
+          setState({ kind: "ready", identity: session.identity });
+        }
+      })
+      .catch((error: unknown) => {
+        if (cancelled) {
+          return;
+        }
+        const code = error instanceof Error ? error.message : "network";
+        const message = messageForAuthCode(code);
+        setState(code === "outside" ? { kind: "signedOut", message } : { kind: "failed", message });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function leave(): Promise<void> {
+    await logoutSession();
+    setState({ kind: "signedOut", message: "خارج شدید. برای ورود دوباره مینی‌اپ را باز کنید." });
+  }
+
+  function retry(): void {
+    clearSessionAttempt();
+    setState({ kind: "loading" });
+    prepareTelegram();
+    void establishSession()
+      .then((session) => {
+        setState({ kind: "ready", identity: session.identity });
+      })
+      .catch((error: unknown) => {
+        const code = error instanceof Error ? error.message : "network";
+        const message = messageForAuthCode(code);
+        setState(code === "outside" ? { kind: "signedOut", message } : { kind: "failed", message });
+      });
+  }
+
+  if (state.kind === "ready") {
+    return <AppShell identity={state.identity} onLogout={() => void leave()} />;
+  }
+
+  return (
+    <main
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "flex-end",
+        padding: "32px 24px 48px",
+        background: theme.background,
+        color: theme.text,
+      }}
+    >
+      <p style={{ margin: 0, color: theme.accent, fontSize: 13, letterSpacing: "0.08em" }}>TOMMEMBER</p>
+      {state.kind === "loading" ? <h1 style={heading}>در حال ورود</h1> : null}
+      {state.kind === "signedOut" || state.kind === "failed" ? (
+        <Notice message={state.message} onRetry={retry} />
+      ) : null}
+    </main>
+  );
+}
+
+function Notice({ message, onRetry }: { readonly message: string; readonly onRetry: () => void }) {
+  return (
+    <section style={{ marginTop: 28 }}>
+      <h1 style={heading}>ورود</h1>
+      <p style={{ margin: "12px 0 0", color: theme.muted, lineHeight: 1.7 }}>{message}</p>
+      <button type="button" onClick={onRetry} style={buttonStyle}>
+        تلاش دوباره
+      </button>
+    </section>
+  );
+}
+
+const heading: {
+  readonly margin: string;
+  readonly fontSize: number;
+  readonly fontWeight: number;
+} = {
+  margin: "12px 0 0",
+  fontSize: 32,
+  fontWeight: 500,
+};
+
+const buttonStyle: {
+  readonly marginTop: number;
+  readonly background: string;
+  readonly color: string;
+  readonly border: string;
+  readonly borderRadius: number;
+  readonly padding: string;
+  readonly font: string;
+} = {
+  marginTop: 24,
+  background: "transparent",
+  color: theme.text,
+  border: `1px solid ${theme.line}`,
+  borderRadius: 12,
+  padding: "12px 16px",
+  font: "inherit",
+};

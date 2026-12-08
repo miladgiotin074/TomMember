@@ -1,0 +1,19 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+onlyBuiltDependencies:
+  - prisma
+  - "@prisma/engines"
+  - esbuild
+  - msgpackr-extract
+  - "@embedded-postgres/windows-x64"
+
+catalog:
+  typescript: 5.9.3
+  vitest: 5.1.2
+  zod: 4.6.7
+  tsx: 4.23.15
+  dotenv: 16.6.1
+  pino: 10.4.0
+  ioredis: 6.1.1

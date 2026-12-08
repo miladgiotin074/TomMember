@@ -1,0 +1,17 @@
+import type { ReactNode } from "react";
+import "@fontsource/vazirmatn/arabic-400.css";
+import "@fontsource/vazirmatn/arabic-500.css";
+import "./globals.css";
+
+export const metadata = {
+  title: "TomMember",
+  description: "TomMember",
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="fa" dir="rtl">
+      <body>{children}</body>
+    </html>
+  );
+}

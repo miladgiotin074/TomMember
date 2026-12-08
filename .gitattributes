@@ -1,0 +1,2 @@
+*.sh text eol=lf
+infrastructure/caddy/Caddyfile text eol=lf

@@ -1,0 +1,89 @@
+import { orderStatus, settlementStatus, type OrderStatus, type SettlementStatus } from "@tommember/shared";
+import { DomainError } from "./errors.js";
+
+const orderTransitions: Record<OrderStatus, readonly OrderStatus[]> = {
+  [orderStatus.pending]: [orderStatus.queued, orderStatus.cancelled],
+  [orderStatus.queued]: [orderStatus.processing, orderStatus.cancelled],
+  [orderStatus.processing]: [
+    orderStatus.paused,
+    orderStatus.completed,
+    orderStatus.partiallyCompleted,
+    orderStatus.failed,
+    orderStatus.cancelled,
+  ],
+  [orderStatus.paused]: [orderStatus.processing, orderStatus.cancelled],
+  [orderStatus.completed]: [],
+  [orderStatus.partiallyCompleted]: [],
+  [orderStatus.failed]: [],
+  [orderStatus.cancelled]: [],
+};
+
+const settlementTransitions: Record<SettlementStatus, readonly SettlementStatus[]> = {
+  [settlementStatus.reserved]: [
+    settlementStatus.captured,
+    settlementStatus.released,
+    settlementStatus.partiallyCaptured,
+  ],
+  [settlementStatus.captured]: [settlementStatus.refunded],
+  [settlementStatus.partiallyCaptured]: [settlementStatus.refunded],
+  [settlementStatus.released]: [],
+  [settlementStatus.refunded]: [],
+};
+
+export function transitionOrder(from: OrderStatus, to: OrderStatus): OrderStatus {
+  const allowed = orderTransitions[from];
+  if (!allowed.includes(to)) {
+    throw new DomainError("invalid_order_transition");
+  }
+  return to;
+}
+
+export function transitionSettlement(from: SettlementStatus, to: SettlementStatus): SettlementStatus {
+  const allowed = settlementTransitions[from];
+  if (!allowed.includes(to)) {
+    throw new DomainError("invalid_settlement_transition");
+  }
+  return to;
+}
+
+export function calculateOrderTotal(validQuantity: number, unitPrice: bigint): bigint {
+  if (!Number.isInteger(validQuantity) || validQuantity < 0) {
+    throw new DomainError("invalid_quantity");
+  }
+  if (unitPrice < 0n) {
+    throw new DomainError("invalid_unit_price");
+  }
+  return BigInt(validQuantity) * unitPrice;
+}
+
+export function quantityIsAllowed(quantity: number, minimum: number, maximum: number): boolean {
+  return Number.isInteger(quantity) && quantity >= minimum && quantity <= maximum;
+}
+
+export interface SettlementSplit {
+  readonly capture: bigint;
+  readonly release: bigint;
+  readonly nextStatus: SettlementStatus;
+}
+
+export function splitReservedAmount(input: {
+  readonly reserved: bigint;
+  readonly succeeded: number;
+  readonly unitPrice: bigint;
+}): SettlementSplit {
+  if (input.reserved < 0n) {
+    throw new DomainError("invalid_reserved_amount");
+  }
+  const capture = calculateOrderTotal(input.succeeded, input.unitPrice);
+  if (capture > input.reserved) {
+    throw new DomainError("capture_exceeds_reserve");
+  }
+  const release = input.reserved - capture;
+  if (capture === 0n) {
+    return { capture, release, nextStatus: settlementStatus.released };
+  }
+  if (release === 0n) {
+    return { capture, release, nextStatus: settlementStatus.captured };
+  }
+  return { capture, release, nextStatus: settlementStatus.partiallyCaptured };
+}

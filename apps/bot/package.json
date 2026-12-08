@@ -1,0 +1,26 @@
+{
+  "name": "@tommember/bot",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/main.js",
+    "dev": "tsx watch src/main.ts",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@tommember/config": "workspace:*",
+    "@tommember/shared": "workspace:*",
+    "grammy": "1.48.0",
+    "ioredis": "catalog:",
+    "pino": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

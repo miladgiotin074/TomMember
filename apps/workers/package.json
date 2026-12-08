@@ -1,0 +1,29 @@
+{
+  "name": "@tommember/workers",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/main.js",
+    "dev": "tsx watch src/main.ts",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@tommember/config": "workspace:*",
+    "@tommember/database": "workspace:*",
+    "@tommember/domain": "workspace:*",
+    "@tommember/shared": "workspace:*",
+    "@tommember/telegram-mtproto": "workspace:*",
+    "bullmq": "6.7.13",
+    "ioredis": "catalog:",
+    "pino": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
