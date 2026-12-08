@@ -70,11 +70,12 @@ export function SessionGate() {
   return (
     <main
       style={{
-        minHeight: "100vh",
+        minHeight: "100dvh",
+        boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "flex-end",
-        padding: "32px 24px 48px",
+        justifyContent: "center",
+        padding: "32px 24px calc(32px + var(--tg-content-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))",
         background: theme.background,
         color: theme.text,
       }}

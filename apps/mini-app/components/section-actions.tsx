@@ -155,14 +155,18 @@ function PaymentForm({
     >
       <Field label="مبلغ تومان" value={amount} onChange={setAmount} />
       <Field label="یادداشت" value={note} onChange={setNote} />
-      <input
-        type="file"
-        accept="image/*,application/pdf"
-        onChange={(event) => {
-          const next = event.currentTarget.files?.[0] ?? null;
-          setFile(next);
-        }}
-      />
+      <label style={{ display: "block", marginTop: 12 }}>
+        <span style={{ color: theme.muted }}>رسید</span>
+        <input
+          type="file"
+          accept="image/*,application/pdf"
+          onChange={(event) => {
+            const next = event.currentTarget.files?.[0] ?? null;
+            setFile(next);
+          }}
+          style={input}
+        />
+      </label>
       <button type="submit" disabled={disabled} style={button}>
         ارسال رسید
       </button>
@@ -385,7 +389,7 @@ function Area({
   return (
     <label style={{ display: "block", marginTop: 12 }}>
       <span style={{ color: theme.muted }}>{label}</span>
-      <textarea value={value} onChange={(event) => onChange(event.currentTarget.value)} style={input} />
+      <textarea value={value} onChange={(event) => onChange(event.currentTarget.value)} style={area} />
     </label>
   );
 }
@@ -465,6 +469,7 @@ const button: {
   readonly marginTop: number;
   readonly background: string;
   readonly color: string;
+  readonly width: "100%";
   readonly border: string;
   readonly borderRadius: number;
   readonly padding: string;
@@ -473,9 +478,10 @@ const button: {
   marginTop: 12,
   background: theme.accent,
   color: theme.background,
+  width: "100%",
   border: "0",
   borderRadius: 12,
-  padding: "10px 14px",
+  padding: "12px 14px",
   font: "inherit",
 };
 
@@ -501,4 +507,32 @@ const input: {
   borderRadius: 12,
   padding: "10px 12px",
   font: "inherit",
+};
+
+const area: {
+  readonly display: "block";
+  readonly width: "100%";
+  readonly marginTop: number;
+  readonly boxSizing: "border-box";
+  readonly background: string;
+  readonly color: string;
+  readonly border: string;
+  readonly borderRadius: number;
+  readonly padding: string;
+  readonly font: string;
+  readonly minHeight: number;
+  readonly resize: "vertical";
+} = {
+  display: "block",
+  width: "100%",
+  marginTop: 6,
+  boxSizing: "border-box",
+  background: theme.background,
+  color: theme.text,
+  border: `1px solid ${theme.line}`,
+  borderRadius: 12,
+  padding: "10px 12px",
+  font: "inherit",
+  minHeight: 96,
+  resize: "vertical",
 };
