@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger, type OnApplicationBootstrap } from "@nestjs/common";
 import type { BackendEnv } from "@tommember/config";
 import {
   appShell,
@@ -24,7 +24,7 @@ import type { AuthTransaction } from "@tommember/database";
 import { customerStatus, platformLimit, tenantStatus, userStatus } from "@tommember/shared";
 import { BACKEND_ENV } from "../backend-env.js";
 import { PrismaService } from "../prisma.service.js";
-import type { Actor, IdentityView, RequestMeta, SessionResponse } from "./auth.types.js";
+import type { Actor, IdentityView, RequestMeta, SessionResponse, StaffRecipient, Workspace } from "./auth.types.js";
 
 type Tx = AuthTransaction;
 
@@ -33,11 +33,24 @@ type LoginDecision =
   | { readonly kind: "ready"; readonly session: SessionResponse };
 
 @Injectable()
-export class AuthService {
+export class AuthService implements OnApplicationBootstrap {
+  private readonly logger = new Logger(AuthService.name);
+  private operatorId: string | null = null;
+
   constructor(
     @Inject(BACKEND_ENV) private readonly env: BackendEnv,
     private readonly prisma: PrismaService,
   ) {}
+
+  /** Puts OPERATOR_NAME on the operator tenant at start, so open sessions see a rename too. */
+  async onApplicationBootstrap(): Promise<void> {
+    try {
+      await this.operatorTenantId();
+    } catch (error) {
+      const reason = error instanceof Error ? error.name : "unknown";
+      this.logger.warn(`operator tenant not ready at start (${reason}); the next sign-in retries`);
+    }
+  }
 
   async login(initData: string, meta: RequestMeta): Promise<SessionResponse> {
     if (this.env.botToken === undefined) {
@@ -56,7 +69,7 @@ export class AuthService {
 
     const role = resolveTenantRole(profile.id, this.env.superAdminTelegramIds);
     const slug = role === tenantRole.system ? this.env.systemTenantSlug : this.env.operatorTenantSlug;
-    const tenantName = role === tenantRole.system ? "سیستم" : "اپراتور";
+    const tenantName = role === tenantRole.system ? "سیستم" : this.env.operatorName;
     await this.ensureTenant(slug, tenantName);
 
     const decision = await this.transaction((tx) => this.loginInTransaction(tx, profile, role, slug, meta));
@@ -236,6 +249,52 @@ export class AuthService {
       throw new DomainError("access_invalid");
     }
     return view;
+  }
+
+  /** Resolves the tenant whose operator data this actor reads and writes. */
+  async workspace(actor: Actor): Promise<Workspace> {
+    const identity = await this.identity(actor);
+    if (identity.shell === appShell.customer) {
+      return { actor, identity, tenantId: actor.tenantId, staff: false };
+    }
+    return { actor, identity, tenantId: await this.operatorTenantId(), staff: true };
+  }
+
+  async operatorTenantId(): Promise<string> {
+    if (this.operatorId !== null) {
+      return this.operatorId;
+    }
+    await this.ensureTenant(this.env.operatorTenantSlug, this.env.operatorName);
+    const tenant = await this.prisma.client.tenant.findUnique({
+      where: { slug: this.env.operatorTenantSlug },
+      select: { id: true },
+    });
+    if (tenant === null) {
+      throw new DomainError("tenant_suspended");
+    }
+    this.operatorId = tenant.id;
+    return tenant.id;
+  }
+
+  /** Active staff members who should hear about new receipts, orders and tickets. */
+  async staffRecipients(): Promise<readonly StaffRecipient[]> {
+    if (this.env.superAdminTelegramIds.length === 0) {
+      return [];
+    }
+    const rows = await this.prisma.client.user.findMany({
+      where: {
+        status: userStatus.active,
+        telegramUserId: { in: this.env.superAdminTelegramIds.map((id) => BigInt(id)) },
+        tenant: { slug: this.env.systemTenantSlug, status: tenantStatus.active },
+      },
+      select: { id: true, tenantId: true, telegramUserId: true },
+      take: 50,
+    });
+    return rows.map((row) => ({
+      userId: row.id,
+      tenantId: row.tenantId,
+      telegramUserId: row.telegramUserId.toString(),
+    }));
   }
 
   private async loginInTransaction(
@@ -434,9 +493,13 @@ export class AuthService {
     throw new DomainError("tenant_mismatch");
   }
 
+  /** Creates the tenant on first use, and keeps its name in step with the configured one. */
   private async ensureTenant(slug: string, name: string): Promise<void> {
     const found = await this.prisma.client.tenant.findUnique({ where: { slug } });
     if (found !== null) {
+      if (found.name !== name) {
+        await this.prisma.client.tenant.update({ where: { slug }, data: { name } });
+      }
       return;
     }
     try {

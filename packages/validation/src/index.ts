@@ -7,16 +7,24 @@ export type { LoginBody, RefreshBody } from "./auth.js";
 export { shellSectionSchema } from "./shell.js";
 export type { ShellSection } from "./shell.js";
 export {
-  deskSectionSchema,
+  adjustBodySchema,
+  amountSchema,
+  customerStatusSchema,
+  listFilterSchema,
+  listQuerySchema,
   orderBodySchema,
+  orderCancelSchema,
   paymentBodySchema,
+  paymentRejectSchema,
+  paymentSettingsSchema,
   proxyBodySchema,
   recordIdSchema,
   refundBodySchema,
   serviceBodySchema,
+  serviceUpdateSchema,
   sessionBodySchema,
   settleBodySchema,
   ticketBodySchema,
   ticketMessageSchema,
 } from "./commerce.js";
-export type { DeskSection } from "./commerce.js";
+export type { ListFilter, ListQuery } from "./commerce.js";

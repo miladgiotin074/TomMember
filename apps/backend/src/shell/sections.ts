@@ -1,45 +1,31 @@
 import type { ShellSection } from "@tommember/validation";
 
+const customerSections: readonly ShellSection[] = ["home", "orders", "wallet", "payments", "tickets", "account"];
+const staffSections: readonly ShellSection[] = [
+  "home",
+  "orders",
+  "payments",
+  "tickets",
+  "customers",
+  "services",
+  "sessions",
+  "audit",
+  "account",
+];
+
 export function sectionAllowed(shell: "customer" | "staff", section: ShellSection): boolean {
-  if (section === "home" || section === "orders" || section === "account") {
-    return true;
-  }
-  if (section === "wallet") {
-    return shell === "customer";
-  }
-  if (section === "customers" || section === "sessions") {
-    return shell === "staff";
-  }
-  return false;
+  return (shell === "staff" ? staffSections : customerSections).includes(section);
 }
 
 export function sectionTitle(section: ShellSection): string {
-  if (section === "home") {
-    return "خانه";
-  }
-  if (section === "orders") {
-    return "سفارش‌ها";
-  }
-  if (section === "wallet") {
-    return "کیف پول";
-  }
-  if (section === "customers") {
-    return "مشتری‌ها";
-  }
-  if (section === "sessions") {
-    return "نشست‌ها";
-  }
-  if (section === "dashboard") {
-    return "داشبورد";
-  }
-  if (section === "payments") {
-    return "پرداخت‌ها";
-  }
-  if (section === "tickets") {
-    return "تیکت‌ها";
-  }
-  if (section === "audit") {
-    return "حسابرسی";
-  }
+  if (section === "home") return "خانه";
+  if (section === "orders") return "سفارش‌ها";
+  if (section === "wallet") return "کیف پول";
+  if (section === "payments") return "رسیدها";
+  if (section === "tickets") return "پشتیبانی";
+  if (section === "customers") return "مشتری‌ها";
+  if (section === "services") return "خدمات";
+  if (section === "sessions") return "نشست‌ها";
+  if (section === "audit") return "رویدادها";
   return "حساب";
 }

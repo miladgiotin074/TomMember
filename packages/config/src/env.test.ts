@@ -18,8 +18,17 @@ describe("loadBackendEnv", () => {
     expect(env.nodeEnv).toBe("development");
     expect(env.operatorTenantSlug).toBe("operator");
     expect(env.systemTenantSlug).toBe("system");
+    expect(env.operatorName).toBe("TomMember");
     expect(env.botToken).toBeUndefined();
     expect(env.superAdminTelegramIds).toEqual([]);
+  });
+
+  it("tidies the configured shop name and rejects an overly long one", () => {
+    const base = { DATABASE_URL: databaseUrl, REDIS_URL: redisUrl, AUTH_TOKEN_SECRET: authSecret };
+    expect(loadBackendEnv({ ...base, OPERATOR_NAME: "  فروشگاه   ممبر  " }).operatorName).toBe("فروشگاه ممبر");
+    expect(loadBackendEnv({ ...base, OPERATOR_NAME: "   " }).operatorName).toBe("TomMember");
+    expect(loadBackendEnv({ ...base, OPERATOR_NAME: "ب".repeat(64) }).operatorName).toHaveLength(64);
+    expect(() => loadBackendEnv({ ...base, OPERATOR_NAME: "x".repeat(65) })).toThrow(ConfigError);
   });
 
   it("keeps a bot token and super-admin ids used by Mini App login", () => {

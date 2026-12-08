@@ -63,3 +63,19 @@ describe("splitReservedAmount", () => {
     ).toThrow(DomainError);
   });
 });
+
+describe("order lifecycle rules", () => {
+  it("lets the customer cancel only before work starts and staff while the reserve is open", async () => {
+    const { cancelOrderStatus, customerMayCancel, orderIsOpen, orderMayRefund } = await import("./order.js");
+    expect(customerMayCancel(orderStatus.queued, settlementStatus.reserved)).toBe(true);
+    expect(customerMayCancel(orderStatus.processing, settlementStatus.reserved)).toBe(false);
+    expect(customerMayCancel(orderStatus.queued, settlementStatus.released)).toBe(false);
+    expect(orderIsOpen(orderStatus.paused, settlementStatus.reserved)).toBe(true);
+    expect(orderIsOpen(orderStatus.completed, settlementStatus.captured)).toBe(false);
+    expect(cancelOrderStatus(orderStatus.queued)).toBe(orderStatus.cancelled);
+    expect(() => cancelOrderStatus(orderStatus.completed)).toThrow(DomainError);
+    expect(orderMayRefund(settlementStatus.partiallyCaptured, 10n)).toBe(true);
+    expect(orderMayRefund(settlementStatus.released, 0n)).toBe(false);
+    expect(orderMayRefund(settlementStatus.refunded, 10n)).toBe(false);
+  });
+});

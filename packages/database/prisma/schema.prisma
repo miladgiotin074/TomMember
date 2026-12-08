@@ -97,6 +97,7 @@ model Customer {
 
   @@unique([tenantId, id], map: "customers_tenant_id_id_key")
   @@index([tenantId, status])
+  @@index([tenantId, createdAt(sort: Desc), id(sort: Desc)], map: "customers_list_idx")
   @@map("customers")
 }
 
@@ -405,6 +406,7 @@ model Order {
   @@unique([tenantId, customerId, idempotencyKey], map: "orders_customer_idempotency")
   @@index([tenantId, status, createdAt(sort: Desc), id(sort: Desc)], map: "orders_list_idx")
   @@index([customerId, createdAt(sort: Desc)], map: "orders_customer_time_idx")
+  @@index([tenantId, createdAt(sort: Desc), id(sort: Desc)], map: "orders_tenant_time_idx")
   @@map("orders")
 }
 
@@ -522,6 +524,7 @@ model LedgerTransaction {
   @@unique([tenantId, id], map: "ledger_transactions_tenant_id_id_key")
   @@unique([tenantId, idempotencyKey], map: "ledger_transactions_idempotency")
   @@index([walletId, createdAt(sort: Desc)], map: "ledger_transactions_wallet_time_idx")
+  @@index([tenantId, type, createdAt], map: "ledger_transactions_tenant_type_time_idx")
   @@map("ledger_transactions")
 }
 
@@ -565,6 +568,8 @@ model PaymentRequest {
 
   @@unique([tenantId, customerId, idempotencyKey], map: "payment_customer_idempotency")
   @@index([tenantId, status, createdAt(sort: Desc)], map: "payment_requests_list_idx")
+  @@index([tenantId, createdAt(sort: Desc), id(sort: Desc)], map: "payment_requests_tenant_time_idx")
+  @@index([customerId, createdAt(sort: Desc)], map: "payment_requests_customer_time_idx")
   @@map("payment_requests")
 }
 
@@ -617,6 +622,8 @@ model Ticket {
   messages TicketMessage[]
 
   @@index([tenantId, status, updatedAt], map: "tickets_status_idx")
+  @@index([tenantId, updatedAt(sort: Desc), id(sort: Desc)], map: "tickets_list_idx")
+  @@index([customerId, updatedAt(sort: Desc)], map: "tickets_customer_time_idx")
   @@map("tickets")
 }
 

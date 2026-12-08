@@ -29,11 +29,15 @@ if (process.env.NEXT_PUBLIC_BACKEND_URL === undefined) {
   }
 }
 
+// The container serves the app with `next start` (see the mini-app Dockerfile), so the build
+// keeps the regular output: "standalone" would make every start log a warning and emit an
+// unused server bundle.
 const nextConfig: NextConfig = {
-  output: "standalone",
   outputFileTracingRoot: repoRoot,
   transpilePackages: ["@tommember/shared", "@tommember/ui"],
   poweredByHeader: false,
+  // The dev badge sits in a bottom corner, over a tab of the phone-sized tab bar.
+  devIndicators: false,
 };
 
 export default nextConfig;

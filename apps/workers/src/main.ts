@@ -2,17 +2,15 @@ import { randomUUID } from "node:crypto";
 import { hostname } from "node:os";
 import { loadRepoEnv, loadWorkerEnv } from "@tommember/config";
 import { createPrismaClient } from "@tommember/database";
-import { collectHealth, serviceName, workerRunStatus } from "@tommember/shared";
+import { collectHealth, queueName, serviceName, workerRunStatus } from "@tommember/shared";
 import { startHealthServer } from "@tommember/shared/node";
 import { Queue } from "bullmq";
 import { Redis } from "ioredis";
 import { pino } from "pino";
-import { publishOutbox } from "./outbox.js";
+import { publishOutbox, serial } from "./outbox.js";
 import { checkDueSessions } from "./session-health.js";
 
 loadRepoEnv(import.meta.url);
-
-const infrastructureQueue = "tommember.infrastructure";
 
 async function main(): Promise<void> {
   const env = loadWorkerEnv(process.env);
@@ -27,11 +25,18 @@ async function main(): Promise<void> {
     lazyConnect: true,
     maxRetriesPerRequest: null,
     connectTimeout: 3000,
-    retryStrategy: () => null,
+    // Keep reconnecting after an outage; the outbox retries what failed meanwhile.
+    retryStrategy: (times) => Math.min(times * 500, 5000),
+  });
+  redis.on("error", (error: Error) => {
+    logger.warn({ message: error.name }, "redis connection error");
   });
   await redis.connect();
-  const queue = new Queue(infrastructureQueue, { connection: redis });
-  await queue.waitUntilReady();
+  const queues = {
+    infrastructure: new Queue(queueName.infrastructure, { connection: redis }),
+    telegram: new Queue(queueName.telegram, { connection: redis }),
+  };
+  await Promise.all([queues.infrastructure.waitUntilReady(), queues.telegram.waitUntilReady()]);
 
   await prisma.worker.upsert({
     where: { id: workerId },
@@ -64,25 +69,38 @@ async function main(): Promise<void> {
       });
   }, env.heartbeatMs);
 
-  const outbox = setInterval(() => {
-    void publishOutbox(prisma, queue).catch((error: unknown) => {
-      const message = error instanceof Error ? error.name : "outbox_failed";
-      logger.error({ message }, "outbox publish failed");
-    });
-  }, 5000);
+  const outbox = setInterval(
+    serial(async () => {
+      try {
+        const run = await publishOutbox(prisma, queues);
+        if (run.failed > 0) {
+          logger.warn(run, "some outbox messages were not published");
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.name : "outbox_failed";
+        logger.error({ message }, "outbox publish failed");
+      }
+    }),
+    2000,
+  );
 
-  const health = setInterval(() => {
-    void checkDueSessions({
-      prisma,
-      cipherKey: env.sessionCipherKey,
-      apiId: env.telegramApiId,
-      apiHash: env.telegramApiHash,
-      limit: env.maxConnections,
-    }).catch((error: unknown) => {
-      const message = error instanceof Error ? error.name : "session_check_failed";
-      logger.error({ message }, "session check failed");
-    });
-  }, 30000);
+  const health = setInterval(
+    serial(async () => {
+      try {
+        await checkDueSessions({
+          prisma,
+          cipherKey: env.sessionCipherKey,
+          apiId: env.telegramApiId,
+          apiHash: env.telegramApiHash,
+          limit: env.maxConnections,
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.name : "session_check_failed";
+        logger.error({ message }, "session check failed");
+      }
+    }),
+    30000,
+  );
 
   const server = await startHealthServer(env.port, () =>
     collectHealth(serviceName.workers, [
@@ -106,7 +124,7 @@ async function main(): Promise<void> {
     ]),
   );
 
-  logger.info({ port: env.port, workerId, queue: infrastructureQueue }, "worker listening");
+  logger.info({ port: env.port, workerId, queues: Object.values(queueName) }, "worker listening");
 
   let stopping = false;
   const shutdown = async () => {
@@ -118,11 +136,13 @@ async function main(): Promise<void> {
     clearInterval(outbox);
     clearInterval(health);
     server.close();
-    await prisma.worker.update({
-      where: { id: workerId },
-      data: { status: workerRunStatus.offline, stoppedAt: new Date() },
-    });
-    await queue.close();
+    await prisma.worker
+      .update({
+        where: { id: workerId },
+        data: { status: workerRunStatus.offline, stoppedAt: new Date() },
+      })
+      .catch(() => undefined);
+    await Promise.all([queues.infrastructure.close(), queues.telegram.close()]);
     redis.disconnect();
     await prisma.$disconnect();
     process.exit(0);

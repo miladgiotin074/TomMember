@@ -78,6 +78,14 @@ function telegramIds(value: string | undefined): readonly string[] {
   return [...ids];
 }
 
+const defaultOperatorName = "TomMember";
+const operatorNameLimit = 64;
+
+function displayName(value: string | undefined): string | undefined {
+  const cleaned = value?.trim().replace(/\s+/g, " ");
+  return cleaned === undefined || cleaned.length === 0 ? undefined : cleaned;
+}
+
 const backendEnvSchema = z
   .object({
     NODE_ENV: nodeEnvSchema,
@@ -92,6 +100,7 @@ const backendEnvSchema = z
     PHONE_PEPPER: z.string().optional(),
     OPERATOR_TENANT_SLUG: slugSchema.default("operator"),
     SYSTEM_TENANT_SLUG: slugSchema.default("system"),
+    OPERATOR_NAME: z.string().optional(),
     SUPER_ADMIN_TELEGRAM_IDS: z.string().optional(),
   })
   .superRefine((value, context) => {
@@ -100,6 +109,13 @@ const backendEnvSchema = z
         code: "custom",
         path: ["SYSTEM_TENANT_SLUG"],
         message: "system tenant slug must differ from the operator slug",
+      });
+    }
+    if ([...(displayName(value.OPERATOR_NAME) ?? "")].length > operatorNameLimit) {
+      context.addIssue({
+        code: "custom",
+        path: ["OPERATOR_NAME"],
+        message: `operator name must be at most ${operatorNameLimit} characters`,
       });
     }
     for (const id of telegramIds(value.SUPER_ADMIN_TELEGRAM_IDS)) {
@@ -129,6 +145,7 @@ const backendEnvSchema = z
     phonePepper: value.PHONE_PEPPER !== undefined && value.PHONE_PEPPER.length >= 16 ? value.PHONE_PEPPER : undefined,
     operatorTenantSlug: value.OPERATOR_TENANT_SLUG,
     systemTenantSlug: value.SYSTEM_TENANT_SLUG,
+    operatorName: displayName(value.OPERATOR_NAME) ?? defaultOperatorName,
     superAdminTelegramIds: telegramIds(value.SUPER_ADMIN_TELEGRAM_IDS),
   }));
 
@@ -145,6 +162,8 @@ export interface BackendEnv {
   readonly phonePepper: string | undefined;
   readonly operatorTenantSlug: string;
   readonly systemTenantSlug: string;
+  /** The shop name customers see in the Mini App. */
+  readonly operatorName: string;
   readonly superAdminTelegramIds: readonly string[];
 }
 
@@ -161,6 +180,7 @@ export interface BackendEnvSource {
   readonly PHONE_PEPPER?: string;
   readonly OPERATOR_TENANT_SLUG?: string;
   readonly SYSTEM_TENANT_SLUG?: string;
+  readonly OPERATOR_NAME?: string;
   readonly SUPER_ADMIN_TELEGRAM_IDS?: string;
 }
 
@@ -178,6 +198,7 @@ export function loadBackendEnv(source: BackendEnvSource): BackendEnv {
     PHONE_PEPPER: source.PHONE_PEPPER,
     OPERATOR_TENANT_SLUG: source.OPERATOR_TENANT_SLUG,
     SYSTEM_TENANT_SLUG: source.SYSTEM_TENANT_SLUG,
+    OPERATOR_NAME: source.OPERATOR_NAME,
     SUPER_ADMIN_TELEGRAM_IDS: source.SUPER_ADMIN_TELEGRAM_IDS,
   });
 }

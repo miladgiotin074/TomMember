@@ -13,6 +13,7 @@
   "dependencies": {
     "@tommember/config": "workspace:*",
     "@tommember/shared": "workspace:*",
+    "bullmq": "6.7.13",
     "grammy": "1.48.0",
     "ioredis": "catalog:",
     "pino": "catalog:"

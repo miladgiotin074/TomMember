@@ -6,6 +6,7 @@ import type { Request } from "express";
 import { AccessGuard } from "./access.guard.js";
 import { actorFor } from "./actor.js";
 import { AuthService } from "./auth.service.js";
+import { RateLimit, RateLimitGuard } from "./rate-limit.guard.js";
 import type { IdentityView, SessionResponse } from "./auth.types.js";
 import { requestBody, requestMeta } from "./request.js";
 
@@ -15,6 +16,8 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Post("auth/telegram")
+  @UseGuards(RateLimitGuard)
+  @RateLimit("auth-login", 30, 60)
   @Header("Cache-Control", "no-store")
   @ApiOperation({ summary: "Verify Telegram Mini App initData and open a session" })
   telegram(@Req() request: Request): Promise<SessionResponse> {
@@ -23,6 +26,8 @@ export class AuthController {
   }
 
   @Post("auth/refresh")
+  @UseGuards(RateLimitGuard)
+  @RateLimit("auth-refresh", 60, 60)
   @Header("Cache-Control", "no-store")
   @ApiOperation({ summary: "Rotate a refresh token and issue a new access token" })
   refresh(@Req() request: Request): Promise<SessionResponse> {
@@ -31,6 +36,8 @@ export class AuthController {
   }
 
   @Post("auth/logout")
+  @UseGuards(RateLimitGuard)
+  @RateLimit("auth-refresh", 60, 60)
   @HttpCode(204)
   @Header("Cache-Control", "no-store")
   @ApiOperation({ summary: "Revoke the presented refresh token" })

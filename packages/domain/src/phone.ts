@@ -1,10 +1,12 @@
 import { createHmac } from "node:crypto";
+import { toLatinDigits } from "@tommember/shared";
 import { DomainError } from "./errors.js";
 
 const e164Pattern = /^\+[1-9]\d{7,14}$/;
+const separators = /[\s()\-.‌‎‏‪-‮]/g;
 
 export function normalizePhone(input: string): string | null {
-  const compact = input.trim().replace(/[\s()-]/g, "");
+  const compact = toLatinDigits(input).trim().replace(separators, "");
   if (compact.length === 0) {
     return null;
   }
@@ -18,6 +20,8 @@ export function normalizePhone(input: string): string | null {
     candidate = `+98${candidate.slice(1)}`;
   } else if (/^98\d{10}$/.test(candidate)) {
     candidate = `+${candidate}`;
+  } else if (/^9\d{9}$/.test(candidate)) {
+    candidate = `+98${candidate}`;
   } else {
     const digits = candidate.replace(/\D/g, "");
     candidate = `+${digits}`;
@@ -57,6 +61,7 @@ export interface PhoneClassification {
   readonly submitted: number;
   readonly valid: readonly ClassifiedPhone[];
   readonly rejected: number;
+  readonly duplicates: number;
   readonly suppressed: number;
 }
 
@@ -68,6 +73,7 @@ export function classifyPhoneLines(
   const valid: ClassifiedPhone[] = [];
   const seen = new Set<string>();
   let rejected = 0;
+  let duplicates = 0;
   let suppressed = 0;
   let submitted = 0;
 
@@ -84,6 +90,7 @@ export function classifyPhoneLines(
     const hash = hashPhone(normalized, pepper);
     if (seen.has(hash)) {
       rejected += 1;
+      duplicates += 1;
       continue;
     }
     seen.add(hash);
@@ -94,5 +101,5 @@ export function classifyPhoneLines(
     valid.push({ hash, mask: maskPhone(normalized) });
   }
 
-  return { submitted, valid, rejected, suppressed };
+  return { submitted, valid, rejected, duplicates, suppressed };
 }

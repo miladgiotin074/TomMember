@@ -1,10 +1,9 @@
 import { Controller, Get, Header, Param, Req, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { DomainError } from "@tommember/domain";
-import { parseInput, shellSectionSchema } from "@tommember/validation";
+import { listQuerySchema, parseInput, shellSectionSchema } from "@tommember/validation";
 import type { Request } from "express";
 import { AccessGuard } from "../auth/access.guard.js";
-import { actorFor } from "../auth/actor.js";
+import { actorOf, queryValue } from "../commerce/http.js";
 import { ShellService } from "./shell.service.js";
 import type { ShellView } from "./shell.types.js";
 
@@ -17,12 +16,12 @@ export class ShellController {
   @UseGuards(AccessGuard)
   @ApiBearerAuth()
   @Header("Cache-Control", "no-store")
-  @ApiOperation({ summary: "Real rows for the signed-in shell section" })
+  @ApiOperation({ summary: "Rows of one section for the signed-in shell; ?filter= and ?cursor= page the list" })
   open(@Req() request: Request, @Param("section") section: string): Promise<ShellView> {
-    const actor = actorFor(request);
-    if (actor === undefined) {
-      throw new DomainError("access_invalid");
-    }
-    return this.shell.view(actor, parseInput(shellSectionSchema, section));
+    const query = parseInput(listQuerySchema, {
+      cursor: queryValue(request, "cursor"),
+      filter: queryValue(request, "filter"),
+    });
+    return this.shell.view(actorOf(request), parseInput(shellSectionSchema, section), query);
   }
 }

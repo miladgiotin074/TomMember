@@ -145,4 +145,6 @@ export const platformLimit = {
   refreshTokenDays: 7,
   pageSizeDefault: 50,
   pageSizeMax: 100,
+  receiptMaxBytes: 1_500_000,
+  ticketMessageMax: 4000,
 } as const;

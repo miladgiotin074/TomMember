@@ -22,6 +22,23 @@ export interface IdentityView {
   readonly username: string | null;
 }
 
+/**
+ * Who is asking and which tenant's operator data the request reads and writes.
+ * Customers work inside their own tenant. Staff belong to the system tenant and work the operator's desk.
+ */
+export interface Workspace {
+  readonly actor: Actor;
+  readonly identity: IdentityView;
+  readonly tenantId: string;
+  readonly staff: boolean;
+}
+
+export interface StaffRecipient {
+  readonly userId: string;
+  readonly tenantId: string;
+  readonly telegramUserId: string;
+}
+
 export interface SessionResponse {
   readonly accessToken: string;
   readonly accessExpiresAt: string;

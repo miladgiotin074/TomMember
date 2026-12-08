@@ -1,11 +1,17 @@
 export { DomainError } from "./errors.js";
 export {
   calculateOrderTotal,
+  cancelOrderStatus,
+  customerMayCancel,
+  orderIsOpen,
+  orderMayRefund,
   quantityIsAllowed,
   splitReservedAmount,
   transitionOrder,
   transitionSettlement,
 } from "./order.js";
+export { acceptReceipt, sniffReceipt } from "./receipt.js";
+export type { ReceiptMime } from "./receipt.js";
 export type { SettlementSplit } from "./order.js";
 export {
   assertBalanced,

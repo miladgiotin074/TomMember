@@ -22,15 +22,7 @@ export class HealthService {
       {
         name: "redis",
         required: true,
-        probe: async () => {
-          if (this.redis.client.status === "wait") {
-            await this.redis.client.connect();
-          }
-          const reply = await this.redis.client.ping();
-          if (reply !== "PONG") {
-            throw new Error("redis_ping_failed");
-          }
-        },
+        probe: () => this.redis.ping(),
       },
     ]);
   }

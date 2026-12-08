@@ -4,13 +4,13 @@ export const shellSectionSchema = z.enum([
   "home",
   "orders",
   "wallet",
-  "customers",
-  "sessions",
-  "account",
-  "dashboard",
   "payments",
   "tickets",
+  "customers",
+  "services",
+  "sessions",
   "audit",
+  "account",
 ]);
 
 export type ShellSection = z.infer<typeof shellSectionSchema>;
