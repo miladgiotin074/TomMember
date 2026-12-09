@@ -1,27 +1,29 @@
 # Deployment
 
-## Server install
+## Server install and update
 
-On Ubuntu or Debian, point a domain at the server, then run:
+On Ubuntu or Debian, point the domain's DNS A record at the server, then run this one line as root:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/miladgiotin074/TomMember/main/infrastructure/scripts/install-server.sh | sudo env BOT_TOKEN='123456:botfather-token' PUBLIC_HOST='app.example.com' bash
+curl -fsSL https://raw.githubusercontent.com/miladgiotin074/TomMember/main/infrastructure/scripts/install-server.sh | sudo bash
 ```
 
-The script installs Docker, writes a private `.env`, starts PostgreSQL, Redis, the four processes, Nginx, and Caddy with a real certificate, then applies migrations. Docker is enabled on boot. A second run keeps the existing production `.env`. If the prompt returns right after the migration message, continue from the copy already on the server:
+The first run asks for the BotFather token, the domain and the staff Telegram ids. It installs Docker, adds swap on servers with less than 2.5 GB of memory, clones the code into `/opt/tommember`, writes a private `.env` with fresh secrets, builds the images, starts PostgreSQL and Redis, applies migrations, starts the four processes behind Nginx and Caddy (with a real certificate), and checks the backend and the public address. Everything restarts after a reboot.
+
+To skip the questions, pass the answers in the same line:
 
 ```bash
-cd /opt/tommember
-export BOT_TOKEN="$(grep '^BOT_TOKEN=' .env | cut -d= -f2-)"
-export PUBLIC_HOST="$(grep '^PUBLIC_HOST=' .env | cut -d= -f2-)"
-bash infrastructure/scripts/install-server.sh
+curl -fsSL https://raw.githubusercontent.com/miladgiotin074/TomMember/main/infrastructure/scripts/install-server.sh | sudo env BOT_TOKEN='123456:botfather-token' PUBLIC_HOST='app.example.com' SUPER_ADMIN_TELEGRAM_IDS='111111111' OPERATOR_NAME='My Shop' bash
 ```
 
-Optional settings go in the same `env` list as `BOT_TOKEN`: `SUPER_ADMIN_TELEGRAM_IDS` (comma-separated Telegram ids of the staff), `OPERATOR_NAME` (the shop name customers see in the Mini App, `TomMember` by default), and `TG_API_ID` with `TG_API_HASH`. To change one later, edit `/opt/tommember/.env` and recreate the backend:
+**Updating** is the same command. It pulls the latest `main`, keeps `.env` (a dated backup is written next to it), rebuilds, applies new migrations and restarts what changed. The database, Redis data and receipts live in Docker volumes and are kept.
+
+**Changing a setting** is also the same command with the new value, for example `sudo env SUPER_ADMIN_TELEGRAM_IDS='111,222' OPERATOR_NAME='My Shop' bash` at the end of the line. Settings you do not pass stay as they are. `TG_API_ID` and `TG_API_HASH` work the same way.
+
+Logs:
 
 ```bash
-cd /opt/tommember
-docker compose -f compose.prod.yml -f compose.server.yml --env-file .env up -d --force-recreate backend
+cd /opt/tommember && docker compose -f compose.prod.yml -f compose.server.yml logs -f --tail=100
 ```
 
 استقرار هدف اوبونتو با Docker است. `compose.prod.yml` چهار فرآیند، PostgreSQL، Redis و Nginx را تعریف می‌کند. فایل `compose.server.yml` گواهی TLS را با Caddy جلوی Nginx می‌گذارد.

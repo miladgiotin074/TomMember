@@ -15,6 +15,16 @@
 | workers | 4001 | `GET /health` |
 | bot | 4002 | `GET /health` |
 
+## نصب و به‌روزرسانی روی سرور
+
+روی اوبونتو یا دبیان، بعد از اینکه دامنه را به سرور وصل کردید، با کاربر root فقط همین یک خط را بزنید. اجرای اول توکن ربات، دامنه و شناسه تلگرام کارکنان را می‌پرسد. اجرای دوباره همین خط کد تازه را می‌گیرد و همه چیز را به‌روز می‌کند:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/miladgiotin074/TomMember/main/infrastructure/scripts/install-server.sh | sudo bash
+```
+
+جزئیات در `docs/DEPLOYMENT.md` است.
+
 ## پیش‌نیاز
 
 - Node.js 24

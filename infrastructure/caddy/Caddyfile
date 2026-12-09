@@ -1,4 +1,8 @@
 {$PUBLIC_HOST} {
-	encode gzip
-	reverse_proxy nginx:80
+	# The notification stream must reach the browser event by event, so it is not compressed.
+	@compressible not path /api/v1/notifications/stream
+	encode @compressible gzip
+	reverse_proxy nginx:80 {
+		flush_interval -1
+	}
 }
